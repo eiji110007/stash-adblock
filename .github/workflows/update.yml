@@ -1,0 +1,48 @@
+name: Update Stash AdBlock
+on:
+  schedule:
+    - cron: '17 1 * * *'  # 09:17 Asia/Shanghai
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/update.yml'
+      - 'convert.py'
+permissions:
+  contents: write
+concurrency:
+  group: stash-adblock
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Download and convert
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' \
+            --retry 3 --retry-all-errors --connect-timeout 15 --max-time 90 \
+            'https://raw.githubusercontent.com/mingforge/ios-rules/main/rule/Stash/AdBlock.yaml' -o "$RUNNER_TEMP/AdBlock.yaml"
+          python3 convert.py "$RUNNER_TEMP/AdBlock.yaml" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish changed rules
+        run: |
+          set -euo pipefail
+          git add -- rules/AdBlock-{Domain,Keyword,IP}.yaml
+          if git diff --cached --quiet; then
+            echo "No rule changes."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update Stash AdBlock rules"
+          git push origin "HEAD:$GITHUB_REF"
+      - name: Show Stash configuration
+        run: |
+          {
+            echo '### Stash configuration'
+            echo '```yaml'
+            sed "s|OWNER/REPO/main/|$GITHUB_REPOSITORY/$GITHUB_REF_NAME/|g" stash.example.yaml
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

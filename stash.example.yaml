@@ -1,0 +1,21 @@
+rule-providers:
+  AdBlock-Domain:
+    behavior: domain
+    format: yaml
+    url: https://raw.githubusercontent.com/OWNER/REPO/main/rules/AdBlock-Domain.yaml
+    interval: 86400
+  AdBlock-Keyword:
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/OWNER/REPO/main/rules/AdBlock-Keyword.yaml
+    interval: 86400
+  AdBlock-IP:
+    behavior: ipcidr
+    format: yaml
+    url: https://raw.githubusercontent.com/OWNER/REPO/main/rules/AdBlock-IP.yaml
+    interval: 86400
+
+rules:
+  - RULE-SET,AdBlock-Domain,REJECT
+  - RULE-SET,AdBlock-Keyword,REJECT
+  - RULE-SET,AdBlock-IP,REJECT,no-resolve
